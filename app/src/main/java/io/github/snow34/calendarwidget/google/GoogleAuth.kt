@@ -65,7 +65,7 @@ object GoogleAuth {
         val state = AuthState(response, error)
         val service = AuthorizationService(context)
         try {
-            val tokenError = suspendCancellableCoroutine { cont ->
+            val tokenError = suspendCancellableCoroutine<AuthorizationException?> { cont ->
                 service.performTokenRequest(response.createTokenExchangeRequest()) { tokens, ex ->
                     state.update(tokens, ex)
                     cont.resume(ex)
@@ -82,7 +82,7 @@ object GoogleAuth {
     }
 
     /** A valid access token, refreshing it when needed. */
-    suspend fun freshAccessToken(context: Context, store: SecureStore): TokenResult = withContext(Dispatchers.Main) {
+    suspend fun freshAccessToken(context: Context, store: SecureStore): TokenResult = withContext<TokenResult>(Dispatchers.Main) {
         val json = store.loadGoogleAuth() ?: return@withContext TokenResult.Error("Not signed in to Google (Settings → Google account)")
         val state = try {
             AuthState.jsonDeserialize(json)
@@ -91,7 +91,7 @@ object GoogleAuth {
         }
         val service = AuthorizationService(context)
         try {
-            suspendCancellableCoroutine { cont ->
+            suspendCancellableCoroutine<TokenResult> { cont ->
                 state.performActionWithFreshTokens(service) { accessToken, _, ex ->
                     cont.resume(
                         if (ex == null && accessToken != null) TokenResult.Token(accessToken)
