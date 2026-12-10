@@ -61,6 +61,7 @@ class SecureStore(context: Context) {
     fun removeCalendar(id: String) = synchronized(LOCK) {
         saveCalendars(loadCalendars().filterNot { it.id == id })
         File(dir, icsFile(id)).delete()
+        ParsedEventCache.invalidate(id)
         prefs.edit().remove(etagKey(id)).remove(lastSyncKey(id)).apply()
         savePendingEvents(loadPendingEvents().filterNot { it.calendarId == id })
     }
@@ -121,7 +122,18 @@ class SecureStore(context: Context) {
     // ---- per-calendar cache and sync state ----
 
     fun loadIcs(calendarId: String): String? = if (isSafeId(calendarId)) read(icsFile(calendarId)) else null
-    fun saveIcs(calendarId: String, text: String) { if (isSafeId(calendarId)) write(icsFile(calendarId), text) }
+    fun saveIcs(calendarId: String, text: String) {
+        if (!isSafeId(calendarId)) return
+        write(icsFile(calendarId), text)
+        ParsedEventCache.invalidate(calendarId)
+    }
+
+    /** Changes whenever the calendar's cached file is rewritten (modified time + size); null if there is no file. */
+    fun icsStamp(calendarId: String): String? {
+        if (!isSafeId(calendarId)) return null
+        val f = File(dir, icsFile(calendarId))
+        return if (f.isFile) "${f.lastModified()}-${f.length()}" else null
+    }
 
     fun etag(calendarId: String): String? = prefs.getString(etagKey(calendarId), null)
     fun setEtag(calendarId: String, etag: String?) = prefs.edit().putString(etagKey(calendarId), etag).apply()
@@ -149,11 +161,6 @@ class SecureStore(context: Context) {
     var widgetShowTitles: Boolean
         get() = prefs.getBoolean(KEY_WIDGET_TITLES, true)
         set(v) = prefs.edit().putBoolean(KEY_WIDGET_TITLES, v).apply()
-
-    /** Months away from the current one that the month widget is showing (0 = this month). */
-    var widgetMonthOffset: Int
-        get() = prefs.getInt(KEY_MONTH_OFFSET, 0)
-        set(v) = prefs.edit().putInt(KEY_MONTH_OFFSET, v.coerceIn(-120, 120)).apply()
 
     /** How solid the widget background is: 0 = fully see-through, 100 = solid (event bars and text are unaffected). */
     var widgetOpacityPercent: Int
@@ -255,7 +262,6 @@ class SecureStore(context: Context) {
         const val KEY_APPEARANCE = "appearance_v1"
         const val KEY_WIDGET_TITLES = "widget_titles"
         const val KEY_APP_LOCK = "app_lock"
-        const val KEY_MONTH_OFFSET = "widget_month_offset"
         const val KEY_WIDGET_OPACITY = "widget_opacity_percent"
     }
 }

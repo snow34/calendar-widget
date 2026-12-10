@@ -1,7 +1,6 @@
 package io.github.snow34.calendarwidget.data
 
 import io.github.snow34.calendarwidget.core.CalendarSource
-import io.github.snow34.calendarwidget.core.IcsParser
 import io.github.snow34.calendarwidget.core.Occurrence
 import io.github.snow34.calendarwidget.core.PendingEvents
 import io.github.snow34.calendarwidget.core.RecurrenceExpander
@@ -19,8 +18,8 @@ class CalendarRepository(private val store: SecureStore) {
         val enabled = sources.filter { it.enabled }
         val fromFeeds = enabled
             .flatMap { cal ->
-                val text = store.loadIcs(cal.id) ?: return@flatMap emptyList()
-                RecurrenceExpander.expand(IcsParser(zone).parse(text), from, to, cal.id)
+                val events = ParsedEventCache.events(store, cal.id, zone) ?: return@flatMap emptyList()
+                RecurrenceExpander.expand(events, from, to, cal.id)
             }
             .sortedWith(compareBy({ it.start }, { it.summary }))
         return PendingEvents.overlay(fromFeeds, store.loadPendingEvents(), enabled.map { it.id }.toSet(), from, to)

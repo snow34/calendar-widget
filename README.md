@@ -94,6 +94,9 @@ find **Private Calendar**, and drag one onto the screen. There are two:
 - **Private Calendar – Month**: the whole month. Under each date every event is a colored bar with its name,
   and today's date has a light circle. The same event always gets the same color. Use the arrows
   to change month, tap the month name to come back to this month, and tap a day to open it in the app.
+  If you place more than one Month widget, each one keeps its own month. The very first tap after the
+  phone has been idle for a while can take a second or two (the app has to unlock your calendar first);
+  taps after that are quick.
   Make the widget as large as you can so more bars and longer names fit. If a day has more events than
   fit, it shows "+2" (or similar) for the rest, and an event that lasts several days appears on each day.
 - **Private Calendar – Upcoming**: a short list of what is coming next.

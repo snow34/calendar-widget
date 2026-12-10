@@ -1,9 +1,9 @@
 package io.github.snow34.calendarwidget.sync
 
 import android.content.Context
-import io.github.snow34.calendarwidget.core.IcsParser
 import io.github.snow34.calendarwidget.core.PendingEvents
 import io.github.snow34.calendarwidget.data.IcsFetcher
+import io.github.snow34.calendarwidget.data.ParsedEventCache
 import io.github.snow34.calendarwidget.data.SecureStore
 import io.github.snow34.calendarwidget.widget.Widgets
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +60,7 @@ object Syncer {
             if (pending.isNotEmpty()) {
                 val zone = ZoneId.systemDefault()
                 val feedUids = store.loadCalendars().associate { cal ->
-                    cal.id to (store.loadIcs(cal.id)?.let { text -> IcsParser(zone).parse(text).map { it.uid }.toSet() } ?: emptySet())
+                    cal.id to (ParsedEventCache.events(store, cal.id, zone)?.map { it.uid }?.toSet() ?: emptySet())
                 }
                 store.savePendingEvents(PendingEvents.prune(pending, feedUids, System.currentTimeMillis()))
             }

@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -25,7 +27,9 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
+import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -36,6 +40,8 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
+import androidx.glance.state.GlanceStateDefinition
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.unit.ColorProvider
@@ -59,11 +65,16 @@ import kotlin.math.ceil
 class MonthWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
+    /** Each placed Month widget stores its own shown month (see [MonthOffsetKey]). */
+    override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
+            // This widget's own month; changing it (arrows) recomposes only this widget.
+            val offset = currentState<Preferences>()[MonthOffsetKey] ?: 0
             // Re-read settings and events whenever Widgets.revision changes (see Widgets.revision for why).
             val revision by Widgets.revision.collectAsState()
-            val data = remember(revision) { load(context) }
+            val data = remember(revision, offset) { load(context, offset) }
             GlanceTheme { Content(data) }
         }
     }
@@ -74,9 +85,9 @@ class MonthWidget : GlanceAppWidget() {
         val appearance: Appearance,
     )
 
-    private fun load(context: Context): MonthData {
+    private fun load(context: Context, monthOffset: Int): MonthData {
         val store = SecureStore(context)
-        val month = YearMonth.now().plusMonths(store.widgetMonthOffset.toLong())
+        val month = YearMonth.now().plusMonths(monthOffset.toLong())
         val zone = ZoneId.systemDefault()
         val sources = store.loadCalendars()
         val occ = CalendarRepository(store).occurrences(
@@ -255,13 +266,19 @@ class MonthWidget : GlanceAppWidget() {
 
 private val NavDelta = ActionParameters.Key<Int>("delta")
 
-/** Prev / next / back-to-today. The chosen month is kept in plain app-private preferences. */
+/** Months away from the current one that this Month widget shows (0 = this month). Stored per widget by Glance. */
+private val MonthOffsetKey = intPreferencesKey("month_offset")
+
+/**
+ * Prev / next / back-to-today for the tapped widget only. Its month is kept in that widget's own Glance state
+ * (app-private), so other Month widgets keep their month and the Upcoming widget is not redrawn.
+ */
 class MonthNavCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val store = SecureStore(context)
         val delta = parameters[NavDelta] ?: 0
-        store.widgetMonthOffset = if (delta == 0) 0 else store.widgetMonthOffset + delta
-        Widgets.requestRefresh()
+        updateAppWidgetState(context, glanceId) { prefs ->
+            prefs[MonthOffsetKey] = if (delta == 0) 0 else ((prefs[MonthOffsetKey] ?: 0) + delta).coerceIn(-120, 120)
+        }
         MonthWidget().update(context, glanceId)
     }
 }

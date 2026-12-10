@@ -43,6 +43,8 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
+    // Per-widget state (each Month widget's shown month); Glance uses DataStore for it.
+    implementation(libs.datastore.preferences)
     implementation(libs.work.runtime)
     implementation(libs.okhttp)
     implementation(libs.biometric)
