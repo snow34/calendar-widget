@@ -195,7 +195,7 @@ Google Cloud project. Nobody else gets access; the project only identifies your 
 
 **A. Find your app's fingerprint (SHA-1)** – Google uses it to recognise your copy of the app.
 1. In Android Studio, open the **Terminal** tab at the bottom.
-2. Type `gradlew.bat signingReport` and press Enter. Wait until it finishes.
+2. Type `.\gradlew.bat signingReport` (with the `.\` at the start) and press Enter. Wait until it finishes.
 3. In the output, find the block that says `Variant: debug`. Copy the long code after **SHA1:** (it looks like `AB:CD:12:...`).
    This belongs to the computer you build the app on. If you later build the APK on another computer, repeat step C there.
 
@@ -270,7 +270,7 @@ Settings → Google account removes it from the phone and asks Google to cancel 
 | | |
 |---|---|
 | Permissions requested by the app | `INTERNET` only (the scheduling library adds a few of its own) |
-| Google/Firebase/Play Services code | None; `gradlew.bat :app:verifyNoGoogleServices` fails the build if any appears |
+| Google/Firebase/Play Services code | None; `.\gradlew.bat :app:verifyNoGoogleServices` fails the build if any appears |
 | Network | HTTPS only, system certificate authorities only, no plain http, no redirects to http |
 | Adding / editing events | Editing and deleting happen on Google's own site in the browser. Adding happens there too, unless you set up the optional Google sign-in (Part 7): then the app can add events itself and holds an encrypted permission for your calendar events only |
 | Backups | Disabled; transfer rules exclude everything |
@@ -299,4 +299,4 @@ operating system is outside the app's control (this project assumes a de-Googled
 ./gradlew :app:lint :app:verifyNoGoogleServices
 ```
 
-On Windows use `gradlew.bat` instead of `./gradlew`.
+On Windows use `.\gradlew.bat` instead of `./gradlew` (Android Studio's Terminal is PowerShell, which needs the `.\`).

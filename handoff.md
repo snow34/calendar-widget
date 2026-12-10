@@ -176,6 +176,7 @@ Use a **JDK 17-21** for Gradle (Gradle 8.14.3 does not support Java 25; Android 
 12. Settings `widgetShowTitles` default is **true** (flipped from false at the user's request); existing README text reflects this.
 13. **Parsed-event cache:** `ParsedEventCache` (process memory) avoids Keystore-decrypting the whole ICS file on every widget redraw, which was the cause of slow Month-widget arrows. Validity = `SecureStore.icsStamp` (file mtime + size) + zone id; `saveIcs`/`removeCalendar` also invalidate. Always read events through `ParsedEventCache.events(...)` (used by `CalendarRepository` and `Syncer`), never `IcsParser(...).parse(store.loadIcs(...))` directly. The old shared pref `widget_month_offset` and `SecureStore.widgetMonthOffset` are gone (the orphan pref value is harmless).
 14. If the user's build fails with only a long Gradle/Kotlin worker stack trace and no `e:` line, first ask for the top of the error and have them run **Build → Clean Project**, then Run (this fixed it on 2026-12-10).
+15. Android Studio's Terminal on Windows is **PowerShell**: commands must be `.\gradlew.bat ...`, not `gradlew.bat ...`. The terminal may also use a different Java than Android Studio's Gradle JDK (JAVA_HOME).
 
 ## 8. Open items / suggested next steps
 
@@ -206,7 +207,8 @@ Use a **JDK 17-21** for Gradle (Gradle 8.14.3 does not support Java 25; Android 
 
 | Commit | Date | Change |
 |---|---|---|
-| (this commit) | 2026-12-10 | **Calendar color picker:** tapping a calendar's dot opens a window with the 8 colors (current one ringed + ✓) instead of stepping to the next; in Event name mode the window explains it and offers "Color events by calendar". README note. |
+| (this commit) | 2026-12-10 | README: Windows commands are `.\gradlew.bat ...` (Android Studio's Terminal is PowerShell; plain `gradlew.bat` is "not recognized", hit by the user in Part 7 step A). |
+| `7214e4a` | 2026-12-10 | **Calendar color picker:** tapping a calendar's dot opens a window with the 8 colors (current one ringed + ✓) instead of stepping to the next; in Event name mode the window explains it and offers "Color events by calendar". README note. |
 | `b5f2eed` | 2026-12-10 | handoff only: user reports the app now builds without errors (after Clean Project); status rows updated, Gotcha 14. |
 | `b11b559` | 2026-12-10 | Same error reported again at `GoogleAuth.kt:97` (user may not have pulled `4b354bb`, or explicit type args were not enough): `resume` now gets a typed local `val result: TokenResult`. |
 | `4b354bb` | 2026-12-10 | Compile fix from the user's first build of `dce605c`: `GoogleAuth.freshAccessToken` result type was inferred as `TokenResult.Error` (Kotlin 2 inference with an early `return@withContext`); explicit `<TokenResult>` / `<AuthorizationException?>` type arguments. |
