@@ -205,8 +205,12 @@ Google Cloud project. Nobody else gets access; the project only identifies your 
 3. Open the menu → **APIs & Services → Library**, search for **Google Calendar API**, open it and click **Enable**.
 4. Open **APIs & Services → OAuth consent screen** (may be called **Google Auth Platform**). Choose **External**, fill in an app name
    (e.g. `Private Calendar`) and your e-mail address where asked, and save.
-5. Under **Audience** (or **Publishing status**), click **Publish app** / **In production** and confirm. If you leave it in **Testing**,
-   Google signs the app out every 7 days and you must add your own address as a **test user**.
+5. Open **Audience** (left menu of **Google Auth Platform**). Scroll down to **Test users**, click **+ Add users**, type the
+   e-mail address of your Google account and **Save**. Leave **Publishing status** on **Testing**.
+   - In Testing, Google signs the app out after **7 days**: then open Settings → Google account in the app and tap
+     **Sign in with Google** again (Saving an event tells you when this is needed).
+   - **Publish app** stays greyed out until the **Branding** page has a homepage and a privacy-policy address. That is optional
+     and not needed for the app to work.
 
 **C. Create the client ID**
 1. Open **APIs & Services → Credentials** (or **Clients**) → **Create credentials → OAuth client ID**.
