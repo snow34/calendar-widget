@@ -202,8 +202,8 @@ Use a **JDK 17-21** for Gradle (Gradle 8.14.3 does not support Java 25; Android 
 
 | Commit | Date | Change |
 |---|---|---|
+| `b11b559` | 2026-12-10 | Same error reported again at `GoogleAuth.kt:97` (user may not have pulled `4b354bb`, or explicit type args were not enough): `resume` now gets a typed local `val result: TokenResult`. |
 | `4b354bb` | 2026-12-10 | Compile fix from the user's first build of `dce605c`: `GoogleAuth.freshAccessToken` result type was inferred as `TokenResult.Error` (Kotlin 2 inference with an early `return@withContext`); explicit `<TokenResult>` / `<AuthorizationException?>` type arguments. |
-| (this commit) | 2026-12-10 | Same error reported again at `GoogleAuth.kt:97` (user may not have pulled `4b354bb`, or explicit type args were not enough): `resume` now gets a typed local `val result: TokenResult`. |
 | `e801233` | 2026-12-10 | **Month widget arrows fast and per widget:** in-memory `ParsedEventCache` (no Keystore decrypt + parse on every redraw), each Month widget keeps its own month in Glance state (`PreferencesGlanceStateDefinition`), arrow taps no longer redraw the Upcoming widget; explicit `datastore-preferences` dependency; README widget note. |
 | `67f1d76` | 2026-11-11 | Consistency pass after a context compaction: removed stale "read-only / no OAuth" wording (README intro + How it works, Settings footer note, handoff sections 1/3/4), added checklist item 9 (add event) and the top open item, made the commit trailer generic. No logic change. |
 | `dce605c` | 2026-11-11 | **Add events in the app:** optional Google sign-in (AppAuth, own Google Cloud Android client with custom URI scheme), Add event form (name, calendar, all-day/date/time, place, notes) saving via Calendar API `events.insert`, pending events shown until the feed catches up, Settings → Google account (client ID, sign in/out + revoke); core `EventDraft`, `PendingEvents`, `Json` (+12 tests, 81 total); README Part 7 setup guide. |
