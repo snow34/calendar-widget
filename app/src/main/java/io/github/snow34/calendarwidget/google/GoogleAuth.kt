@@ -93,10 +93,13 @@ object GoogleAuth {
         try {
             suspendCancellableCoroutine<TokenResult> { cont ->
                 state.performActionWithFreshTokens(service) { accessToken, _, ex ->
-                    cont.resume(
-                        if (ex == null && accessToken != null) TokenResult.Token(accessToken)
-                        else TokenResult.Error("Google sign-in has expired or was withdrawn. Sign in again in Settings → Google account."),
-                    )
+                    // Typed local value: passing the if/else straight to resume() made the compiler expect only Error.
+                    val result: TokenResult = if (ex == null && accessToken != null) {
+                        TokenResult.Token(accessToken)
+                    } else {
+                        TokenResult.Error("Google sign-in has expired or was withdrawn. Sign in again in Settings → Google account.")
+                    }
+                    cont.resume(result)
                 }
             }
         } finally {
