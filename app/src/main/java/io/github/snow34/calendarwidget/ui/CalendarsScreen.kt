@@ -2,6 +2,7 @@ package io.github.snow34.calendarwidget.ui
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,12 +35,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.snow34.calendarwidget.core.CalendarSource
 import io.github.snow34.calendarwidget.core.CalendarSources
+import io.github.snow34.calendarwidget.core.ColorMode
 import io.github.snow34.calendarwidget.core.EventColors
 import io.github.snow34.calendarwidget.core.SettingsSummary
 import io.github.snow34.calendarwidget.data.IcsFetcher
@@ -66,6 +69,8 @@ internal fun CalendarsScreen(store: SecureStore, context: Context, palette: List
     var busy by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<CalendarSource?>(null) }
     var removing by remember { mutableStateOf<CalendarSource?>(null) }
+    var coloring by remember { mutableStateOf<CalendarSource?>(null) }
+    var byTitle by remember { mutableStateOf(store.colorMode == ColorMode.TITLE) }
 
     fun reload() { calendars = store.loadCalendars(); tick++; onChanged() }
     fun refreshWidgets() { scope.launch { Widgets.updateAll(context) } }
@@ -90,6 +95,25 @@ internal fun CalendarsScreen(store: SecureStore, context: Context, palette: List
                 TextButton(onClick = { store.renameCalendar(cal.id, text); renaming = null; reload() }) { Text("Save") }
             },
             dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel") } },
+        )
+    }
+
+    coloring?.let { cal ->
+        ColorPickerDialog(
+            cal = cal,
+            palette = palette,
+            colorsByTitle = byTitle,
+            onPick = { index ->
+                store.updateCalendar(cal.id) { it.copy(colorIndex = index) }
+                coloring = null
+                reload(); refreshWidgets()
+            },
+            onUseCalendarColors = {
+                store.colorMode = ColorMode.CALENDAR
+                byTitle = false
+                reload(); refreshWidgets()
+            },
+            onDismiss = { coloring = null },
         )
     }
 
@@ -141,7 +165,7 @@ internal fun CalendarsScreen(store: SecureStore, context: Context, palette: List
             }
             if (calendars.isNotEmpty()) {
                 Text(
-                    "Switch a calendar off to hide it everywhere, including the widgets. Tap its color dot to change its color.",
+                    "Switch a calendar off to hide it everywhere, including the widgets. Tap its color dot to choose its color.",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 4.dp),
                 )
@@ -163,10 +187,7 @@ internal fun CalendarsScreen(store: SecureStore, context: Context, palette: List
                     reload(); refreshWidgets()
                     if (on && store.loadIcs(cal.id) == null) runSync()
                 },
-                onNextColor = {
-                    store.updateCalendar(cal.id) { it.copy(colorIndex = (it.colorIndex + 1) % EventColors.PALETTE_SIZE) }
-                    reload(); refreshWidgets()
-                },
+                onPickColor = { coloring = cal },
                 onRename = { renaming = cal },
                 onRemove = { removing = cal },
             )
@@ -230,7 +251,7 @@ private fun CalendarRow(
     lastSyncMillis: Long,
     palette: List<Int>,
     onToggle: (Boolean) -> Unit,
-    onNextColor: () -> Unit,
+    onPickColor: () -> Unit,
     onRename: () -> Unit,
     onRemove: () -> Unit,
 ) {
@@ -242,7 +263,7 @@ private fun CalendarRow(
     }
     Card(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(32.dp).background(tint.bar, CircleShape).clickable(onClickLabel = "Change color", onClick = onNextColor))
+            Box(Modifier.size(32.dp).background(tint.bar, CircleShape).clip(CircleShape).clickable(onClickLabel = "Choose color", onClick = onPickColor))
             Column(Modifier.weight(1f)) {
                 Text(cal.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(synced, style = MaterialTheme.typography.bodySmall)
@@ -254,4 +275,51 @@ private fun CalendarRow(
             Switch(checked = cal.enabled, onCheckedChange = onToggle)
         }
     }
+}
+
+/** The 8 shared colors (Settings → Appearance) as circles; the calendar's current one has a ring and a check mark. */
+@Composable
+private fun ColorPickerDialog(
+    cal: CalendarSource,
+    palette: List<Int>,
+    colorsByTitle: Boolean,
+    onPick: (Int) -> Unit,
+    onUseCalendarColors: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Color for ${cal.name}") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                (0 until EventColors.PALETTE_SIZE).chunked(4).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { index ->
+                            val tint = tintAt(index, palette)
+                            val selected = index == Math.floorMod(cal.colorIndex, EventColors.PALETTE_SIZE)
+                            Box(
+                                Modifier.size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(tint.bar, CircleShape)
+                                    .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                                    .clickable(onClickLabel = "Use color ${index + 1}") { onPick(index) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (selected) Text("✓", color = tint.text, style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                    }
+                }
+                if (colorsByTitle) {
+                    Text(
+                        "Right now events are colored by their name (Settings → Appearance → Color events by), " +
+                            "so this color only shows on the dot.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    TextButton(onClick = onUseCalendarColors) { Text("Color events by calendar") }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
 }

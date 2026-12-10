@@ -34,7 +34,8 @@ none unless its owner made it public. Any other iCal or `webcal://` address work
 school holidays or a sports fixtures feed. In the app's **Calendars** tab (bottom bar) you can then:
 - add as many as 20 calendars, give each a name, and rename or remove them later (removing only deletes them from the phone);
 - see all your calendars in one list, and switch each one off and on with its switch, without removing it. Calendars that are switched off are hidden in the Agenda, the Month view **and** both widgets;
-- tap a calendar's **color dot** to change its color;
+- tap a calendar's **color dot** and pick one of the 8 colors. If the events don't change color, Settings →
+  Appearance → **Color events by** is set to **Event name**: switch it to **Calendar** (the color window has a button for it);
 - in the **Appearance** section, choose **Color events by: Calendar** (every event takes its calendar's color, like Google Calendar) or **Event name**
   (the color is picked from the event's name). If you used an earlier version of the app, your first calendar is kept
   and the colors stay *by event name* until you change this.
